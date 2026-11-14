@@ -1,0 +1,116 @@
+---
+layout: default
+title: Building Sky Clock
+description: "New firmware and a printed case for three old Arduino Mega Pac-Man desk clocks: a touch timing fix, an anti-aliased renderer on a 16 MHz board, real sun and moon positions, ten clock faces in 256 KB of flash, and a face-down printed front panel sized for a 0.2 mm nozzle."
+---
+
+<div class="container py-5">
+  <article class="article-content mx-auto">
+    <header class="text-center mb-5">
+      <h1 class="display-4 fw-bold mb-3">Building Sky Clock</h1>
+      <p class="lead text-secondary">Three Pac-Man clocks from 2018, a moon that shows its real phase, and ten faces in 256 KB</p>
+      <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+        <span class="badge" style="background-color: #00979D;"><i class="bi bi-cpu-fill me-1"></i>Arduino Mega 2560</span>
+        <span class="badge" style="background-color: #00599C;"><i class="bi bi-code-slash me-1"></i>C++</span>
+        <span class="badge" style="background-color: #3B3F8F;"><i class="bi bi-moon-stars-fill me-1"></i>Astronomy</span>
+        <span class="badge" style="background-color: #3776AB;"><i class="bi bi-filetype-py me-1"></i>Python CAD</span>
+        <span class="badge" style="background-color: #198754;"><i class="bi bi-printer-fill me-1"></i>3D Printing</span>
+      </div>
+    </header>
+
+    <figure class="figure d-block text-center mb-5">
+      <img src="/img/projects/sky-clock-sky.webp" alt="The Sky face at dawn, midday, dusk and night, with the sun and moon at their real positions" class="figure-img img-fluid rounded shadow" width="1296" height="976">
+      <figcaption class="figure-caption text-center">The Sky face at dawn, midday, dusk and night. The sun and moon sit where they are in the Southern California sky.</figcaption>
+    </figure>
+
+    <nav class="toc card card-modern p-4 mb-5" aria-label="Article contents">
+      <h5 class="fw-bold mb-3"><i class="bi bi-list-ol me-2"></i>Contents</h5>
+      <ol class="mb-0">
+        <li><a href="#the-clocks">Three clocks in a drawer</a></li>
+        <li><a href="#touch">Dead touch and a white screen</a></li>
+        <li><a href="#sky-face">Drawing the sky on a 16 MHz board</a></li>
+        <li><a href="#freeze">The speedup that froze the clock</a></li>
+        <li><a href="#faces">Ten faces in 256 KB</a></li>
+        <li><a href="#case">A front panel printed face down</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <section id="the-clocks" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-clock-history text-warning me-2"></i>Three clocks in a drawer</h2>
+      <p>In 2018 I built three copies of the <a href="https://www.instructables.com/Retro-Pac-Man-Clock/" target="_blank" rel="noopener noreferrer">Retro Pac-Man Clock</a> from Instructables. Each one is an Arduino Mega 2560 with a 3.2-inch SSD1289 display shield, a resistive touch panel and a DS1307 real-time clock. I plugged the first one in this week. It still showed Pac-Man and the time, but it ignored every tap. The second one showed a white screen.</p>
+      <p>I wanted them on my desk again with a new face: something calm that shows the time, the date and where the sun and moon are. The Mega has 8 KB of RAM, 256 KB of flash and no WiFi, so everything had to fit on the board and compute itself.</p>
+    </section>
+
+    <section id="touch" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-hand-index text-danger me-2"></i>Dead touch and a white screen</h2>
+      <p>Touch failed on both boards at once, so I suspected a shared cause before two bad panels. A small test sketch printed raw readings from the XPT2046 touch chip. The numbers jumped around with no pattern.</p>
+      <p>The URTouch library toggles the chip's clock line as fast as the Mega can, about 4 MHz. The XPT2046 is rated for 2.5 MHz, and the series resistors on the shield slow the edges further. The Mega read bits before they settled. I added a 2 µs delay on each clock edge in the library's AVR code, and the readings came back clean on both clocks.</p>
+      <p>The white screen had a simpler cause. I read the second board's flash back with avrdude and found about 1.5 KB of code, the size of the Blink example. The clock sketch was gone. The bootloader still worked, so I flashed the Pac-Man firmware again and the clock came back.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-lightbulb me-2"></i>White means nobody said hello</h6>
+        <p class="mb-0">On these UTFT shields, a white screen means the backlight has power and no program sent the display its start-up commands. Read the flash before you blame the display.</p>
+      </div>
+    </section>
+
+    <section id="sky-face" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-moon-stars text-primary me-2"></i>Drawing the sky on a 16 MHz board</h2>
+      <p>The Pac-Man firmware draws hard-edged bitmaps. I wanted soft gradients, round shapes and smooth text, so I wrote a small renderer. It builds each screen row in memory, blends the anti-aliased edges, and sends the row to the display in one pass. You never see a half-drawn screen. The fonts come from Nunito, converted to five sizes with 16 levels of edge smoothing.</p>
+      <p>The sky colour follows the time of day. The sun and moon positions come from standard low-precision formulas for my latitude and longitude. The moon shows its real phase and its real tilt, so an evening crescent leans toward the sun that just set. I checked the math against published full, new and quarter moons from 2024, and each one landed within 0.2% of the expected illumination.</p>
+      <figure class="figure d-block text-center my-4">
+        <img src="/img/projects/sky-clock-screens.webp" alt="The moon screen, the setup menu and the date editor" class="figure-img img-fluid rounded" width="1952" height="480" loading="lazy">
+        <figcaption class="figure-caption text-center">Tap the moon for rise, set and the next full moon. Tap anywhere else for the menu. The old menu had tiny targets, so the new one uses four big tiles.</figcaption>
+      </figure>
+      <p>I wrote a Mac simulator that compiles the same C++ drawing code and writes 320 by 240 images in the display's 16-bit colour. Every screenshot on this page comes from it. I could change a layout and see it in a second, without a 30-second upload to the clock.</p>
+    </section>
+
+    <section id="freeze" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-snow text-secondary me-2"></i>The speedup that froze the clock</h2>
+      <p>The first upload took about a second to draw the menu and almost seven seconds for the moon screen. I made the colour blending and the solid fills faster, and I replaced the library's pixel write with a tight loop that wrote the display port itself.</p>
+      <p>The clock froze at 9:13. The time stopped, taps did nothing, and white pixels appeared along the right edge. A power cycle didn't help. The touch trace showed good readings, so the board was alive and the display was ignoring it. My write loop held the write pulse low for 125 ns, and this shield needs longer. I put the library's write routine back, kept the other speedups, and the menu now draws in about 0.6 seconds.</p>
+      <p>That same evening the date editor kept closing in the middle of an edit. The idle timer wrapped around and sent the clock back to the main face right after each tap.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-exclamation-triangle me-2"></i>Test speed hacks on the spare</h6>
+        <p class="mb-0">I have three clocks. A timing change to the display bus belongs on the one I'm not using, and it gets a visible test before it goes on the one on my desk.</p>
+      </div>
+    </section>
+
+    <section id="faces" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-grid-3x2-gap text-warning me-2"></i>Ten faces in 256 KB</h2>
+      <p>Once Sky worked I mocked up more faces and asked how many would fit. Tap the left or right edge of the screen to page through them. The clock remembers the last face after a power cut.</p>
+      <figure class="figure d-block text-center my-4">
+        <img src="/img/projects/sky-clock-faces.webp" alt="Six clock faces: Flight Deck, Split Flap, Nixie, Words, Bauhaus and Segment LCD" class="figure-img img-fluid rounded" width="1952" height="976" loading="lazy">
+        <figcaption class="figure-caption text-center">Flight Deck, Split Flap, Nixie, Words, Bauhaus and Segment LCD. Flight Deck uses the same font as my AeroWatch and RiskBird apps.</figcaption>
+      </figure>
+      <p>Fonts take most of the flash. Each face has its own large digits, and smooth digits are big. I stored them with run-length encoding, which cut the seven-face build to 174 KB. The first upload of that build printed garbage on the serial port. The 118 KB of fonts pushed the Arduino core's own lookup tables past the first 64 KB of flash, where the Mega reads constant data with a short pointer. I moved the fonts to a linker section after the code, and the serial output came back.</p>
+      <p>Three space faces came last. Guidance Computer looks like the Apollo DSKY, with VERB 16 NOUN 36, the real code to monitor the clock time. Mission Control shows local time, GMT as day of the year and elapsed time since the Apollo 11 launch. Earthrise puts the time over the Apollo 8 lunar horizon with the Blue Marble photo, and the Earth shows its phase as seen from the moon. All ten faces fit in 229 KB of the 254 KB, with 1.7 KB of RAM to spare.</p>
+      <p>I also added daylight saving time with the US rule. The real-time clock keeps standard time, and the firmware adds the hour between the second Sunday in March and the first Sunday in November.</p>
+    </section>
+
+    <section id="case" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-printer-fill text-primary me-2"></i>A front panel printed face down</h2>
+      <p>The case borrows from a NASA-branded ISS tracker I saw: a grey box with a white front panel, four corner screws, and a printed block for the designation, issue date and ID. Each clock gets its own ID, SKYC-001 to 003. The box is 152 by 84 by 69 mm, and a wedge under it leans the screen back 8 degrees.</p>
+      <p>The panel prints face down on the plate, 2 mm thick. The text sits 0.4 mm into the face in black and red, so the colour changes happen in the first four layers and the rest of the panel prints in white. The plate texture becomes the finish on the front.</p>
+      <p>I generated the parts from a Python script with manifold3d, using measurements I took off the clock with calipers. The left wall sits flush with the barrel jack, and the USB jack sticks out 6 mm past it. The old case was always tight on the USB cable, and this layout gives the plug room.</p>
+      <figure class="figure d-block text-center my-4">
+        <img src="/img/projects/sky-clock-case.webp" alt="Render of the case body and the fit gauge for the port end" class="figure-img img-fluid rounded" width="1040" height="520" loading="lazy">
+        <figcaption class="figure-caption text-center">The body, and a one-hour fit gauge that holds the port wall, the window edge and the back lip.</figcaption>
+      </figure>
+      <div class="callout-box">
+        <h6><i class="bi bi-rulers me-2"></i>Check text size with a stroke test</h6>
+        <p class="mb-0">A 0.2 mm nozzle lays down two lines in a 0.4 mm stroke, so I had the script erode each piece of text by 0.2 mm, grow it back, and measure the area it lost. My first labels lost up to 25%. Bolder weights and 2.3 mm capitals brought every line under 2%. The NASA meatball came off the panel because its stars and orbit line failed the test.</p>
+      </div>
+      <p>The fit gauge and a crop of the panel text are next on the printer. The full case waits on their results.</p>
+    </section>
+
+    <section id="links" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-link-45deg text-secondary me-2"></i>Links</h2>
+      <div class="list-group">
+        <a href="https://www.instructables.com/Retro-Pac-Man-Clock/" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action"><i class="bi bi-tools me-2"></i>Retro Pac-Man Clock on Instructables</a>
+        <a href="https://github.com/elalish/manifold" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action"><i class="bi bi-box me-2"></i>manifold3d, the geometry library behind the case script</a>
+        <a href="https://fonts.google.com/specimen/Nunito" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action"><i class="bi bi-fonts me-2"></i>Nunito, the font on the Sky face</a>
+        <a href="https://www.nasa.gov/image-article/apollo-8-earthrise/" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action"><i class="bi bi-globe-americas me-2"></i>The Apollo 8 Earthrise photo</a>
+      </div>
+    </section>
+  </article>
+</div>

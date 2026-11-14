@@ -9,6 +9,19 @@
 # it anywhere in this file. Position in the file doesn't matter — sorting is
 # by `featured` then `date`.
 
+- slug: sky-clock
+  title: Sky Clock
+  description: "New firmware and a printed case for three Arduino Mega Pac-Man clocks I built in 2018. A touch timing fix, an anti-aliased renderer, the real sun and moon over Southern California, ten clock faces in 256 KB of flash, and a front panel printed face down with inlaid text."
+  date: 2026-11-14
+  thumb: sky-clock-thumb.webp
+  badges:
+    - { color: "#00979D", icon: "bi-cpu-fill", text: "Arduino Mega" }
+    - { color: "#00599C", icon: "bi-code-slash", text: "C++" }
+    - { color: "#3B3F8F", icon: "bi-moon-stars-fill", text: "Astronomy" }
+    - { color: "#198754", icon: "bi-printer-fill", text: "3D Printing" }
+  buttons:
+    - { url: "/projects/sky-clock/", icon: "bi-journal-code", label: "Build Notes", primary: true }
+
 - slug: gns430-practice-station
   title: GNS 430 Practice Station
   description: "A desk-sized trainer for the GNS 430 in my airplane, built with RealSimGear controls and a Raspberry Pi 5."
