@@ -11,7 +11,7 @@
 
 - slug: sky-clock
   title: Sky Clock
-  description: "New firmware and a printed case for three Arduino Mega Pac-Man clocks I built in 2018. A touch timing fix, an anti-aliased renderer, the real sun and moon over Southern California, ten clock faces in 256 KB of flash, and a front panel printed face down with inlaid text."
+  description: "New firmware and a 3D-printed case for three Arduino Mega Pac-Man clocks from 2018. The clocks show the sun and moon at their positions, and ten faces fit in 256 KB of flash. The case front panel prints face down with the text set into it."
   date: 2026-11-14
   thumb: sky-clock-thumb.webp
   badges:
