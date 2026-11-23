@@ -9,6 +9,20 @@
 # it anywhere in this file. Position in the file doesn't matter — sorting is
 # by `featured` then `date`.
 
+- slug: fretwork
+  title: Fretwork & Solfège
+  description: "Practice apps I built for Christyl's music classes. Notes on generating beginner exercises, filling a projector screen, preserving chord fingerings, sustaining sung syllables, and sharing lessons from a private teacher library."
+  date: 2026-11-22
+  thumb: fretwork-thumb.webp
+  badges:
+    - { color: "#F7DF1E", icon: "bi-filetype-js", text: "Vanilla JS", text_dark: true }
+    - { color: "#192E50", icon: "bi-music-note-beamed", text: "VexFlow" }
+    - { color: "#805182", icon: "bi-soundwave", text: "Web Audio" }
+    - { color: "#FFCA28", icon: "bi-fire", text: "Firebase", text_dark: true }
+  buttons:
+    - { url: "/projects/fretwork/", icon: "bi-journal-code", label: "Build Notes" }
+    - { url: "https://fretwork.web.app", icon: "bi-box-arrow-up-right", label: "Fretwork", primary: true, target: "_blank" }
+
 - slug: sky-clock
   title: Sky Clock
   description: "New firmware and a 3D-printed case for three Arduino Mega Pac-Man clocks from 2018. The clocks show the sun and moon at their positions, and ten faces fit in 256 KB of flash. The case front panel prints face down with the text set into it."

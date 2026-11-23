@@ -1,0 +1,111 @@
+---
+layout: default
+title: Building Fretwork and Solfège
+description: "How a guitar-string randomizer became two classroom practice apps: constrained rhythms, projector layouts, chord diagrams and fingerings, sustained solfège samples, and shared exercises with private teacher libraries."
+---
+
+<div class="container py-5">
+  <article class="article-content mx-auto">
+    <header class="text-center mb-5">
+      <h1 class="display-4 fw-bold mb-3">Building Fretwork and Solfège</h1>
+      <p class="lead text-secondary">A guitar-string randomizer grew into practice tools for Christyl's music classes.</p>
+      <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+        <span class="badge text-dark" style="background-color: #F7DF1E;"><i class="bi bi-filetype-js me-1"></i>Vanilla JS</span>
+        <span class="badge" style="background-color: #192E50;"><i class="bi bi-music-note-beamed me-1"></i>VexFlow</span>
+        <span class="badge" style="background-color: #805182;"><i class="bi bi-soundwave me-1"></i>Web Audio</span>
+        <span class="badge text-dark" style="background-color: #FFCA28;"><i class="bi bi-fire me-1"></i>Firebase</span>
+      </div>
+    </header>
+
+    <figure class="figure d-block text-center mb-5">
+      <img src="/img/projects/fretwork-thumb.webp" alt="Fretwork classroom view with two measures of guitar notation, tablature, and a six-string fretboard" class="figure-img img-fluid rounded shadow" width="1000" height="525">
+      <figcaption class="figure-caption text-center">Two measures at a time, with the rest of the exercise one click away.</figcaption>
+    </figure>
+
+    <nav class="toc card card-modern p-4 mb-5">
+      <h5 class="fw-bold mb-3"><i class="bi bi-list-ol me-2"></i>Contents</h5>
+      <ol class="mb-0">
+        <li><a href="#the-brief">The brief</a></li>
+        <li><a href="#beginner-patterns">Randomness with a lesson in mind</a></li>
+        <li><a href="#projection">The score had to fill a classroom</a></li>
+        <li><a href="#chord-shapes">A chord name wasn't enough</a></li>
+        <li><a href="#sung-syllables">Holding the vowel in Do</a></li>
+        <li><a href="#sharing">A private library and a public exercise</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <section id="the-brief" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-lightbulb-fill text-warning me-2"></i>The brief</h2>
+      <p>I started with a single HTML file that picked notes on a guitar string. My wife, Christyl, needed practice material she could adjust while teaching beginners. The first request was four measures with a time signature and proper engraving. Then came more strings, bass, solfège, chord changes, and a view large enough to project in class.</p>
+      <p>The constraints stayed concrete. A new guitarist might need natural notes on the high E string in first position. A class might need the same pitch for an entire measure before changing notes. Christyl needed to save an exercise she liked and give students a link that opened the exact lesson. Students needed no account.</p>
+      <p>I kept one source tree and built two Firebase Hosting sites from it. Fretwork covered guitar, bass, and chords. Solfège had its own address and green theme. The shared practice engine kept playback, rhythm, display controls, and saved exercises consistent across both.</p>
+    </section>
+
+    <section id="beginner-patterns" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-shuffle text-primary me-2"></i>Randomness with a lesson in mind</h2>
+      <p>The first-position and natural-note controls needed to work together. Choosing first position, then natural notes, had to remove accidentals from that selection. I made those controls filters over the current frets. Each string kept its own selection, so adding another string did not force both strings to use the same fret numbers.</p>
+      <p>Rhythm added a second constraint. I represented durations in eighth-note units and filled each measure to the selected meter. That kept the generator and the saved-exercise validator in agreement about what counted as a complete bar.</p>
+      <p>The request to end with a whole note exposed a useful edge case. A whole note or two half notes filled 4/4, but neither filled 3/4 or 6/8. I kept the selected meter and used a dotted half note for those endings. The ending option had to respect the time signature.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-music-note-list me-2"></i>Some patterns need to exclude others</h6>
+        <p class="mb-0">Solfège's Scale option walked from the lowest selected pitch to the highest and back down. I disabled Start on Do and More repetition while it was active. Those rules described different sequences, and combining them would make the result ambiguous.</p>
+      </div>
+    </section>
+
+    <section id="projection" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-projector-fill text-danger me-2"></i>The score had to fill a classroom</h2>
+      <p>The normal page had settings, playback controls, and a library. Projecting that page wasted space on controls students did not need. I added a classroom view with the staff, optional tablature, and the fretboard or solfège guide. The teacher's toolbar hid after inactivity and returned on a tap or pointer movement.</p>
+      <p>Showing fewer measures made a larger difference than removing margins. I let Christyl show one, two, three, or four measures at a time. Previous and Next moved through the existing exercise. Resizing the score and generating a new exercise became separate operations, so advancing the class never changed the notes they were reading.</p>
+      <p>The fretboard needed a different compromise. Enlarging a short section of one selected string removed the context beginners used to orient themselves. I kept all six guitar strings visible and showed a wider section of the neck, while retaining the notes the exercise required. The score took most of the available height.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-hand-index-fill me-2"></i>The click target was larger than the note</h6>
+        <p class="mb-0">Each staff note got a transparent target that included its label. A click played the note and selected the playback start. I showed the outline on hover or during playback, so the clickable areas did not turn the staff into a row of permanent boxes.</p>
+      </div>
+    </section>
+
+    <section id="chord-shapes" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-grid-3x3 text-primary me-2"></i>A chord name wasn't enough</h2>
+      <p>Christyl supplied the chord sheets she used in class. Her first eight included Asus2 and Cadd9. Cadd9 appeared on both sheets, which left fifteen unique chords in the proposed Top 16. I added C major as the sixteenth and left it unchecked by default, preserving her teaching order.</p>
+      <p>A general chord library could provide many ways to play each name. I needed the classroom shape to remain identifiable among those alternatives. I gave each shape a stable ID and checked imported voicings against their fret positions, sounding pitches, and chord intervals. I excluded entries whose data did not agree.</p>
+      <p>I used VexFlow for staff notation and drew chord diagrams as SVG. Christyl wanted the standard chart beside the same shape rotated 90 degrees clockwise, to help students relate the chart to the guitar in their hands. I transformed the grid coordinates and kept the labels upright. Rotating the entire SVG would have turned the finger numbers sideways too.</p>
+      <figure class="figure d-block text-center my-4">
+        <img src="/img/projects/fretwork-teaching.webp" alt="An E major chord shown in standard orientation and rotated clockwise, with upright finger numbers in both diagrams" class="figure-img img-fluid rounded shadow" width="1000" height="525" loading="lazy">
+        <figcaption class="figure-caption text-center">One fingering, two orientations. The finger numbers stayed readable.</figcaption>
+      </figure>
+      <p>The progression builder added another distinction: the available chord buttons and the sequence already on the page needed separate state. Christyl could click to add chords, drag them into order, or use move buttons on a phone. Changing the key filter changed the available buttons while preserving the progression she had composed.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-person-check-fill me-2"></i>A teacher's fingering belonged to a shape</h6>
+        <p class="mb-0">Account overrides stored six finger numbers against a shape ID. I checked that a repeated finger stayed on one fret and that a barre did not cross an open or lower fret. Favorites and shared snapshots retained the finger numbers used for that lesson.</p>
+      </div>
+    </section>
+
+    <section id="sung-syllables" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-soundwave text-warning me-2"></i>Holding the vowel in Do</h2>
+      <p>For guitar, I reused the classical sound font from my iOS flashcard app and added steel-string, electric, and bass sounds. A Python script rendered the needed pitches with FluidSynth and converted them to MP3. The browser loaded the pitches required by the exercise. A chord used those same notes, staggered across the strings, with the order reversed for an upstroke.</p>
+      <p>Solfège needed a voice that could hold a syllable for the written duration. Looping a whole recording would repeat the initial consonant. I kept the opening of each sample, measured its pitch, found a stable section of the vowel, and blended the loop boundary. Playback transposed the sample to the selected key and sustained the vowel.</p>
+      <p>Chromatic mode exposed the limit of the recordings. The available voices covered the original syllables, but altered syllables such as Di and Ra needed different consonants. I kept Tone available and used it for altered syllables. I also omitted hand signs for the altered syllables.</p>
+    </section>
+
+    <section id="sharing" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-share-fill text-danger me-2"></i>A private library and a public exercise</h2>
+      <p>Saving the generator settings would not reproduce a random exercise. I saved the generated notes or chord order alongside the settings. A favorite could then restore the sequence, tempo, sound, display choices, and strum pattern. Local favorites put that snapshot in the link, which also supplied the QR code.</p>
+      <p>Account storage needed a separate boundary. Approved teacher accounts could save private favorites, folders, teaching links, and fingerings in Firestore. When a teacher shared an exercise, I created a public snapshot under a four-letter code. Students could open that snapshot without access to the teacher's library.</p>
+      <p>The codes ignored case and used sixteen letters chosen to avoid confusing characters. That gave 65,536 possible codes. I used a transaction to reserve a code and retried collisions. The code was a classroom shortcut, so the shared exercise had to be suitable for anyone who received or guessed it.</p>
+      <div class="callout-box">
+        <h6><i class="bi bi-lock-fill me-2"></i>Sharing created a copy</h6>
+        <p class="mb-0">An existing public code could not overwrite another exercise. Editing a favorite could produce a new shared snapshot, while an earlier student link kept its original lesson. Deleting the favorite did not revoke a previously shared copy.</p>
+      </div>
+      <p>Both apps read the shared library format, including records their interface did not display. Guitar, bass, chords, and solfège each showed their own items. I checked the account rules with the Firestore emulator, then tested saving, reloading, duplication, and sharing through the browser. I also checked the charts and strum controls in the iPhone 17 simulator.</p>
+    </section>
+
+    <section id="links" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-link-45deg text-secondary me-2"></i>Links</h2>
+      <div class="list-group">
+        <a href="https://fretwork.web.app" target="_blank" rel="noopener" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-music-note-beamed me-2"></i>Fretwork</span><span class="badge bg-primary">Guitar, bass, and chords</span></a>
+        <a href="https://solfege.web.app" target="_blank" rel="noopener" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-mic-fill me-2"></i>Solfège</span><span class="badge bg-success">Singing practice</span></a>
+        <a href="https://fretwork.web.app/credits.html" target="_blank" rel="noopener" class="list-group-item list-group-item-action"><i class="bi bi-file-earmark-text me-2"></i>Sound, artwork, and software credits</a>
+      </div>
+    </section>
+  </article>
+</div>
