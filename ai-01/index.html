@@ -170,7 +170,8 @@ function letterRain(tick){
   }
 }
 // Mirrors homeFace(), startEyes() and endEyes() in src/main.cpp.
-const shiftyLooks=[-4,-4,4,4,-4,4,-4,0],laughs=['heh heh','ha!','heh.','hee hee'];
+// Mirrors shiftySteps in src/main.cpp: [look, hold ms], about 4 s total.
+const shiftySteps=[[-4,700],[4,700],[-4,400],[4,400],[-4,180],[4,180],[4,600],[0,840]],shiftyDuration=shiftySteps.reduce((s,[,h])=>s+h,0),laughs=['heh heh','ha!','heh.','hee hee'];
 let eyesCaption='';
 function homeFace(dy,look,happy){
   const x=12,y=78+dy;rect(x,y,76,56,panel);
@@ -181,6 +182,7 @@ function homeFace(dy,look,happy){
   if(happy){rect(x+24,y+40,28,3,fg);rect(x+21,y+37,3,3,fg);rect(x+52,y+37,3,3,fg)}
   else rect(look?x+32:x+24,y+39,look?12:27,3,fg);
 }
+function shiftyLook(e){for(const [look,hold] of shiftySteps){if(e<hold)return look;e-=hold}return 0}
 function startEyes(kind,t){
   avatarScene=kind;sceneStart=t;faceHold=null;remarkUntil=0;
   if(kind==='happy')eyesCaption=laughs[Math.floor(Math.random()*laughs.length)];
@@ -196,13 +198,13 @@ function avatar(t){
   }
   if(avatarScene==='rain'&&t-sceneStart>=2100){avatarScene='afterRain';sceneStart=t}
   if((avatarScene==='thought'&&t-sceneStart>=6500)||(avatarScene==='afterRain'&&t-sceneStart>=3200))scheduleThought(t);
-  if((avatarScene==='shifty'&&t-sceneStart>=shiftyLooks.length*170)||(avatarScene==='happy'&&t-sceneStart>=1800))scheduleThought(t);
+  if((avatarScene==='shifty'&&t-sceneStart>=shiftyDuration)||(avatarScene==='happy'&&t-sceneStart>=2800))scheduleThought(t);
   if(avatarScene==='rain'){letterRain(Math.floor((t-sceneStart)/105));return}
   if(avatarScene==='happy'){
-    const frame=Math.min(10,Math.floor((t-sceneStart)/110));
-    homeFace(frame<10&&frame%2===0?-3:0,0,true);text(eyesCaption,104,94,19);return;
+    const frame=Math.min(16,Math.floor((t-sceneStart)/110));
+    homeFace(frame<16&&frame%2===0?-3:0,0,true);text(eyesCaption,104,94,19);return;
   }
-  if(avatarScene==='shifty')homeFace(0,shiftyLooks[Math.floor((t-sceneStart)/170)],false);else
+  if(avatarScene==='shifty')homeFace(0,shiftyLook(t-sceneStart),false);else
   face(t,true);
   if(avatarScene==='thought'||avatarScene==='afterRain'){bubble(avatarScene==='thought'?thought:'you saw nothing');return}
   text('How can I hinder help you today?',104,82,16);
