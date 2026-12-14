@@ -11,7 +11,7 @@
 
 - slug: ai-01
   title: Artificial Incompetence AI-01
-  description: "A desk terminal that gives confident, useless advice, built on an ESP32 touchscreen as a white elephant gift for the Stanford Accelerator for Learning holiday party. Notes on a board I couldn't identify, 1,200 jokes in 1.31 MB of flash, and a captive-portal Party Mode for a room full of phones."
+  description: "A joke AI terminal on an ESP32 touchscreen, made for a white elephant exchange at the Stanford Accelerator for Learning holiday party. Notes on a board I couldn't identify, 1,200 jokes in 1.31 MB of flash, and a Wi-Fi Party Mode for guests' phones."
   date: 2026-12-13
   thumb: ai-01-thumb.webp
   badges:
