@@ -386,13 +386,13 @@
 <body>
 
 <h1>Booklet Maker</h1>
-<p class="subtitle">Drop a 4-page PDF, get a foldable booklet</p>
+<p class="subtitle">Drop a PDF (4, 8, 12… pages), get a foldable booklet</p>
 
 <div class="container">
   <div class="drop-zone" id="dropZone">
     <span class="drop-icon">📄</span>
     <div class="drop-label">Drop your PDF here</div>
-    <div class="drop-hint">or click to browse — must be exactly 4 pages</div>
+    <div class="drop-hint">or click to browse — any multiple of 4 pages</div>
   </div>
   <input type="file" id="fileInput" accept=".pdf">
 
@@ -420,21 +420,8 @@
 
   <div class="layout-info">
     <div class="layout-title">Imposition Layout</div>
-    <div class="sheet-label">Sheet 1 — Front</div>
-    <div class="sheet-row">
-      <div class="sheet">
-        <div class="sheet-half">Page 4</div>
-        <div class="sheet-half">Page 1</div>
-      </div>
-    </div>
-    <div class="sheet-label">Sheet 1 — Back</div>
-    <div class="sheet-row">
-      <div class="sheet">
-        <div class="sheet-half">Page 2</div>
-        <div class="sheet-half">Page 3</div>
-      </div>
-    </div>
-    <div class="layout-hint">Print double-sided, flip on short edge, fold in half.</div>
+    <div id="layoutSheets"></div>
+    <div class="layout-hint" id="layoutHint"></div>
   </div>
 </div>
 
@@ -451,6 +438,47 @@ const previewEl = document.getElementById('preview');
 const previewGrid = document.getElementById('previewGrid');
 
 let pdfFile = null;
+
+// Saddle-stitch imposition for n pages (n is a multiple of 4).
+// Returns one entry per printed side: [leftIndex, rightIndex], 0-based.
+function impose(n) {
+  const sides = [];
+  for (let s = 0; s < n / 4; s++) {
+    sides.push([n - 1 - 2 * s, 2 * s]);       // front
+    sides.push([2 * s + 1, n - 2 - 2 * s]);   // back
+  }
+  return sides;
+}
+
+function padTo4(n) {
+  return Math.ceil(n / 4) * 4;
+}
+
+function renderLayout(srcCount) {
+  const n = padTo4(srcCount);
+  const sides = impose(n);
+  const label = (i) => (i < srcCount ? `Page ${i + 1}` : 'Blank');
+  let html = '';
+  sides.forEach(([l, r], k) => {
+    const sheetNo = Math.floor(k / 2) + 1;
+    const side = k % 2 === 0 ? 'Front' : 'Back';
+    html += `
+      <div class="sheet-label">Sheet ${sheetNo} — ${side}</div>
+      <div class="sheet-row">
+        <div class="sheet">
+          <div class="sheet-half">${label(l)}</div>
+          <div class="sheet-half">${label(r)}</div>
+        </div>
+      </div>`;
+  });
+  document.getElementById('layoutSheets').innerHTML = html;
+  const sheets = n / 4;
+  document.getElementById('layoutHint').textContent = sheets === 1
+    ? 'Print double-sided, flip on short edge, fold in half.'
+    : `Print double-sided, flip on short edge. Stack the ${sheets} sheets in order (sheet 1 on the outside), fold in half, staple at the fold.`;
+}
+
+renderLayout(4);
 
 // Drop zone interactions
 dropZone.addEventListener('click', () => fileInput.click());
@@ -496,6 +524,11 @@ async function setFile(file) {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     previewGrid.innerHTML = '';
+    renderLayout(pdf.numPages);
+    if (pdf.numPages % 4 !== 0) {
+      const pad = padTo4(pdf.numPages) - pdf.numPages;
+      showStatus(`${pdf.numPages} pages is not a multiple of 4. ${pad} blank page${pad > 1 ? 's' : ''} will be added at the end.`, 'info');
+    }
 
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
@@ -543,12 +576,14 @@ makeBtn.addEventListener('click', async () => {
     const srcDoc = await PDFDocument.load(arrayBuffer);
     const pageCount = srcDoc.getPageCount();
 
-    if (pageCount !== 4) {
-      showStatus(`Expected 4 pages, got ${pageCount}.`, 'error');
+    if (pageCount === 0) {
+      showStatus('The PDF has no pages.', 'error');
       makeBtn.disabled = false;
       makeBtn.textContent = 'Make Booklet';
       return;
     }
+
+    const totalPages = padTo4(pageCount);
 
     showStatus('Imposing pages…', 'info');
 
@@ -576,36 +611,33 @@ makeBtn.addEventListener('click', async () => {
     const offsetX = (HALF_W - scaledW) / 2;
     const offsetY = (SHEET_H - scaledH) / 2;
 
-    // Imposition: [left_page_index, right_page_index]
-    const sheets = [
-      [3, 0],  // front: page 4 left, page 1 right
-      [1, 2],  // back:  page 2 left, page 3 right
-    ];
+    // Imposition: [left_page_index, right_page_index] per printed side.
+    // Indexes at or past pageCount are blank padding pages.
+    const sides = impose(totalPages);
 
     const outDoc = await PDFDocument.create();
+    const embeds = await outDoc.embedPdf(srcDoc, srcDoc.getPageIndices());
 
-    for (const [leftIdx, rightIdx] of sheets) {
+    for (const [leftIdx, rightIdx] of sides) {
       const sheet = outDoc.addPage([SHEET_W, SHEET_H]);
 
-      // Embed both source pages
-      const [leftEmbed] = await outDoc.embedPdf(srcDoc, [leftIdx]);
-      const [rightEmbed] = await outDoc.embedPdf(srcDoc, [rightIdx]);
+      if (leftIdx < pageCount) {
+        sheet.drawPage(embeds[leftIdx], {
+          x: offsetX,
+          y: offsetY,
+          width: scaledW,
+          height: scaledH,
+        });
+      }
 
-      // Draw left page
-      sheet.drawPage(leftEmbed, {
-        x: offsetX,
-        y: offsetY,
-        width: scaledW,
-        height: scaledH,
-      });
-
-      // Draw right page
-      sheet.drawPage(rightEmbed, {
-        x: HALF_W + offsetX,
-        y: offsetY,
-        width: scaledW,
-        height: scaledH,
-      });
+      if (rightIdx < pageCount) {
+        sheet.drawPage(embeds[rightIdx], {
+          x: HALF_W + offsetX,
+          y: offsetY,
+          width: scaledW,
+          height: scaledH,
+        });
+      }
     }
 
     showStatus('Generating PDF…', 'info');
@@ -626,7 +658,9 @@ makeBtn.addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
 
     showStatus(
-      `Done! Booklet saved as "${baseName}_booklet.pdf". ` +
+      `Done! Booklet saved as "${baseName}_booklet.pdf" ` +
+      `(${totalPages / 4} sheet${totalPages > 4 ? 's' : ''}, ${sides.length} printed sides` +
+      `${totalPages > pageCount ? `, ${totalPages - pageCount} blank added` : ''}). ` +
       `Source: ${(srcW/72).toFixed(1)}×${(srcH/72).toFixed(1)}″ → ` +
       `Sheet: 11×8.5″ (scale ${sx.toFixed(3)} × ${sy.toFixed(3)})`,
       'success'
