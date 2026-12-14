@@ -170,19 +170,28 @@ function letterRain(tick){
   }
 }
 // Mirrors homeFace(), startEyes() and endEyes() in src/main.cpp.
-// Mirrors shiftySteps in src/main.cpp: [look, hold ms], about 4 s total.
-const shiftySteps=[[-4,700],[4,700],[-4,400],[4,400],[-4,180],[4,180],[4,600],[0,840]],shiftyDuration=shiftySteps.reduce((s,[,h])=>s+h,0),laughs=['heh heh','ha!','heh.','hee hee'];
+// Mirrors shiftyBlockX() and drawShiftyEyes() in src/main.cpp. Blocks start centred, slide left
+// over 500 ms, pause until 1400, slide right until 2200, pause until 3100, normal face at 4100.
+const shiftyLineW=30,shiftyBlockW=10,shiftyTravel=shiftyLineW-shiftyBlockW,shiftyDuration=4100,laughs=['heh heh','ha!','heh.','hee hee'];
 let eyesCaption='';
-function homeFace(dy,look,happy){
+function homeFace(dy){
   const x=12,y=78+dy;rect(x,y,76,56,panel);
   for(const ex of [x+15,x+50]){
-    if(!happy){rect(ex+look,y+10,10,13,fg);continue}
     for(let i=0;i<=5;i++){const h=y+20-Math.round(i*7/5);rect(ex+i,h,1,2,fg);rect(ex+10-i,h,1,2,fg)}
   }
-  if(happy){rect(x+24,y+40,28,3,fg);rect(x+21,y+37,3,3,fg);rect(x+52,y+37,3,3,fg)}
-  else rect(look?x+32:x+24,y+39,look?12:27,3,fg);
+  rect(x+24,y+40,28,3,fg);rect(x+21,y+37,3,3,fg);rect(x+52,y+37,3,3,fg);
 }
-function shiftyLook(e){for(const [look,hold] of shiftySteps){if(e<hold)return look;e-=hold}return 0}
+function shiftyBlockX(e){
+  if(e<500)return Math.trunc((shiftyTravel/2)*(500-e)/500);
+  if(e<1400)return 0;
+  if(e<2200)return Math.trunc(shiftyTravel*(e-1400)/800);
+  return shiftyTravel;
+}
+// Normal face underneath (mouth unchanged), then a flat line per eye with the block on it.
+function shiftyEyes(blockX){
+  rect(12,78,76,56,panel);rect(36,117,27,3,fg);
+  for(const lx of [17,53]){rect(lx,88,shiftyLineW,13,panel);rect(lx,88,shiftyLineW,3,fg);rect(lx+blockX,88,shiftyBlockW,13,fg)}
+}
 function startEyes(kind,t){
   avatarScene=kind;sceneStart=t;faceHold=null;remarkUntil=0;
   if(kind==='happy')eyesCaption=laughs[Math.floor(Math.random()*laughs.length)];
@@ -202,9 +211,9 @@ function avatar(t){
   if(avatarScene==='rain'){letterRain(Math.floor((t-sceneStart)/105));return}
   if(avatarScene==='happy'){
     const frame=Math.min(16,Math.floor((t-sceneStart)/110));
-    homeFace(frame<16&&frame%2===0?-3:0,0,true);text(eyesCaption,104,94,19);return;
+    homeFace(frame<16&&frame%2===0?-3:0);text(eyesCaption,104,94,19);return;
   }
-  if(avatarScene==='shifty')homeFace(0,shiftyLook(t-sceneStart),false);else
+  if(avatarScene==='shifty')shiftyEyes(shiftyBlockX(t-sceneStart));else
   face(t,true);
   if(avatarScene==='thought'||avatarScene==='afterRain'){bubble(avatarScene==='thought'?thought:'you saw nothing');return}
   text('How can I hinder help you today?',104,82,16);
