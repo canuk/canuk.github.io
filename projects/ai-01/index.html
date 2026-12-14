@@ -1,0 +1,171 @@
+---
+layout: default
+title: Building Artificial Incompetence AI-01
+description: "AI-01 is a joke AI terminal on an ESP32 touchscreen, built as a white elephant gift. Notes on bringing up a board I couldn't identify, fitting 1,200 jokes into 1.31 MB of flash, a captive-portal Party Mode on a single-threaded web server, folding accented names to ASCII, and checking text fit with the real font widths."
+---
+
+<div class="container py-5">
+  <article class="article-content mx-auto">
+
+    <!-- Hero Section -->
+    <header class="text-center mb-5">
+      <h1 class="display-4 fw-bold mb-3">Building Artificial Incompetence AI-01</h1>
+      <p class="lead text-secondary">A desk terminal that gives confident, useless advice, built as a white elephant gift</p>
+      <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+        <span class="badge" style="background-color: #E7352C;"><i class="bi bi-cpu-fill me-1"></i>ESP32</span>
+        <span class="badge" style="background-color: #00599C;"><i class="bi bi-code-slash me-1"></i>C++</span>
+        <span class="badge" style="background-color: #F5822A;"><i class="bi bi-display me-1"></i>PlatformIO</span>
+        <span class="badge" style="background-color: #0D6EFD;"><i class="bi bi-wifi me-1"></i>Captive Portal</span>
+        <span class="badge" style="background-color: #198754;"><i class="bi bi-printer-fill me-1"></i>3D Printing</span>
+      </div>
+    </header>
+
+    <figure class="figure d-block text-center mb-5">
+      <img src="/img/projects/ai-01-front.webp" alt="AI-01 home screen running in a gold 3D-printed housing lettered Artificial Incompetence AI-01" class="figure-img img-fluid rounded shadow" style="max-height: 620px;">
+      <figcaption class="figure-caption text-center">An earlier build running in the front housing. The six service buttons sit under the greeting.</figcaption>
+    </figure>
+
+    <!-- Table of Contents -->
+    <nav class="toc card card-modern p-4 mb-5">
+      <h5 class="fw-bold mb-3"><i class="bi bi-list-ol me-2"></i>Contents</h5>
+      <ol class="mb-0">
+        <li><a href="#the-brief">The brief</a></li>
+        <li><a href="#unknown-board">A board I couldn't name</a></li>
+        <li><a href="#flash-budget">1,200 jokes in 1.31 MB</a></li>
+        <li><a href="#party-mode">Party Mode on one thread</a></li>
+        <li><a href="#ascii">Jos&eacute; became Jos?</a></li>
+        <li><a href="#text-fit">The simulator hid overflow</a></li>
+        <li><a href="#idle">Jokes in the idle loop</a></li>
+        <li><a href="#enclosure">A 15&deg; enclosure</a></li>
+        <li><a href="#links">Links</a></li>
+      </ol>
+    </nav>
+
+    <!-- The Brief -->
+    <section id="the-brief" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-gift-fill text-danger me-2"></i>The brief</h2>
+
+      <p>I built AI-01 as a white elephant gift for the Stanford Accelerator for Learning holiday party. The audience is education researchers who hear AI claims all day, so I made a tiny enterprise AI terminal that is proud of being wrong. It has six service buttons: Ask AI, Decide, Research, Write Email, Optimize, and Hallucinate. Each button answers from its own deck of 200 bad replies.</p>
+
+      <p>A request takes about two seconds. AI-01 consults a source, does the math, and concludes, with one processing message per stage, then types out its answer under a footer that reads CONFIDENCE 100%. Three thumbs-down taps print a refund receipt for one opinion. Tap the dot beside ONLINE and you get the Skynet Self-Aware Progress meter, which gains a point per powered minute and shrugs when it reaches 100%.</p>
+
+      <p>The constraints came with the hardware. The board has no internet at the party, so every joke ships inside the firmware, and the ESP32 application partition holds 1,310,720 bytes. I assumed guests would pick it up cold with no instructions, so each screen had to explain itself.</p>
+    </section>
+
+    <!-- Unknown Board -->
+    <section id="unknown-board" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-cpu-fill text-primary me-2"></i>A board I couldn't name</h2>
+
+      <p>AI-01 runs on a Hosyond 4-inch ESP32 display: an ESP32-WROOM-32E, an ST7796S panel at 480 by 320, and an XPT2046 resistive touch controller. I worked from a community reference for the E32R40T pinout. I never confirmed which revision of the board I bought, and the factory demo was the one firmware I knew ran on it.</p>
+
+      <p>Before the first upload I read the whole 4 MiB flash, 4,194,304 bytes from address zero, and had esptool verify the copy against the chip. The backup sits in the project with its SHA-256 file. With that in hand I could experiment and still get the factory demo back. The upload itself reported an ESP32-D0WD-V3, wrote 1,144,912 bytes at 0x10000 in 36 seconds, and verified the hash.</p>
+
+      <figure class="figure d-block text-center my-4">
+        <img src="/img/projects/ai-01-board.webp" alt="Back of the orange Hosyond 4-inch ESP32 display board with the WROOM module, SD slot, and USB-C cable" class="figure-img img-fluid rounded shadow" style="max-height: 520px;">
+        <figcaption class="figure-caption text-center">The back of the board. The silkscreen says ESP32-32E, 320x480, resistance touch.</figcaption>
+      </figure>
+
+      <p>I wanted proof of the screen orientation before I trusted any touch coordinates. On every boot the firmware selects landscape rotation 1, draws a black pixel in the top-left corner and a white pixel in the bottom-right, and reads both back over the panel's MISO line. The boot log prints <code>Panel corner readback: 0000 FFFF (expected 0000 FFFF)</code>. That line confirms the rotation, the 480 by 320 size, and the read path in one check.</p>
+
+      <div class="callout-box">
+        <h6><i class="bi bi-hand-index-thumb-fill me-2"></i>Log every touch while you calibrate</h6>
+        <p class="mb-0">The XPT2046 reports raw ADC values, and TFT_eSPI maps them to pixels with five calibration numbers. I used the reference values <code>252, 3653, 243, 3485, 7</code> with touch chip select on GPIO 33 at 2.5 MHz. The firmware prints <code>Touch x=... y=...</code> for each tap, so I could tap ASK AI, HOME, and HALLUCINATE and compare the numbers against the button rectangles in the code.</p>
+      </div>
+    </section>
+
+    <!-- Flash Budget -->
+    <section id="flash-budget" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-memory text-warning me-2"></i>1,200 jokes in 1.31 MB</h2>
+
+      <p>Six decks of 200 replies, 96 processing messages, the idle thoughts, the power-button jokes, and the guest web page all live in flash. I draw text with the bitmap fonts TFT_eSPI ships, Font 2 and Font 4, at their native pixel sizes. Native sizes keep the edges sharp and need no extra font files. The current build uses 1,133,858 of the 1,310,720 bytes, about 86%.</p>
+
+      <p>Random picks would have hurt the joke. With 200 replies per button you expect a repeat after about 18 presses, and a crowd at a party presses the same button a lot. Each button keeps a shuffled deck instead. It deals all 200 replies once before it reshuffles, and the first draw of a new deck skips the last reply of the old one, so you can't get the same line twice in a row. The three processing stages work the same way with 32 messages each.</p>
+
+      <div class="callout-box">
+        <h6><i class="bi bi-shuffle me-2"></i>A deck costs one byte per card</h6>
+        <p class="mb-0">The deck stores indexes, not strings. With 200 or fewer cards the index type drops to <code>uint8_t</code>, so the six joke decks need about 1.2 KB of RAM between them. The strings stay in flash as <code>constexpr</code> arrays that a Python script generates from <code>responses.json</code>.</p>
+      </div>
+    </section>
+
+    <!-- Party Mode -->
+    <section id="party-mode" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-wifi text-primary me-2"></i>Party Mode on one thread</h2>
+
+      <p>Party Mode turns AI-01 into a Wi-Fi access point. Guests scan a QR code on the screen to join, and their phone opens a sign-in sheet with one form: ask a yes-or-no question, get an official ruling. The phone shows the ruling at once. The big screen shows each guest's question and ruling in turn, and AI-01 keeps the last 100 of them in RAM for a Q&amp;A page anyone on the network can read.</p>
+
+      <p>The sign-in sheet comes from the captive-portal setup. A DNS server answers every hostname with the board's own address, and the web server redirects every unknown URL to <code>http://192.168.47.1/</code>. A phone that joins the network checks a known URL, gets the redirect, and opens the form without anyone typing an address. If the sheet doesn't appear, a second QR code on the screen opens the page.</p>
+
+      <p>The web server is the Arduino <code>WebServer</code> library, and it handles one client at a time inside the main loop. I kept the screen side small to match: eight waiting questions at most, 6.5 seconds on screen for each ruling.</p>
+
+      <p>A code review found the hole in that design. Once eight questions were waiting, the server answered everyone else with "All the chairs are taken." Nothing stopped a single phone from filling all eight seats. The screen freed a seat every 8.7 seconds, so one enthusiastic guest could lock the whole room out for over a minute.</p>
+
+      <p>I added a six-second cooldown per guest, keyed on the last octet of the phone's IP address on the 192.168.47.x network. With a full queue, the board now drops the oldest unshown question from the big screen and accepts the new one. The dropped question still appears in the Q&amp;A list. I also removed the 2.2-second QR pause between back-to-back rulings, so a full queue clears in under a minute.</p>
+
+      <div class="callout-box">
+        <h6><i class="bi bi-shield-fill-exclamation me-2"></i>Guest text is hostile input</h6>
+        <p class="mb-0">Every question lands on other guests' phones in the Q&amp;A list. The firmware escapes <code>&amp;</code>, <code>&lt;</code>, and <code>&gt;</code> before it builds that page, and the ruling link carries a verdict number that the server checks against its list. A guest who types a script tag sees the tag printed back as text.</p>
+      </div>
+    </section>
+
+    <!-- ASCII -->
+    <section id="ascii" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-translate text-danger me-2"></i>Jos&eacute; became Jos?</h2>
+
+      <p>The bitmap fonts cover printable ASCII. The first version swapped curly quotes and em dashes for plain ones and turned any other non-ASCII character into a question mark. That suits emoji. It fails on names, and a Stanford crowd types plenty of them. The big screen would have shown Jos&eacute; as Jos? and M&uuml;ller as M?ller.</p>
+
+      <p>I added a 64-character lookup table for the Latin-1 letters from &Agrave; to &yuml;, so &eacute; folds to e and &uuml; to u. The same pass maps single curly quotes, en dashes, ellipses, no-break spaces, and the Spanish &iexcl; and &iquest;. Emoji and Chinese characters still turn into one ? each, which reads as the device shrugging. The simulator applies the same folding, so a preview matches the board.</p>
+
+      <div class="callout-box">
+        <h6><i class="bi bi-bug-fill me-2"></i>Test the parser off the board</h6>
+        <p class="mb-0">I compiled the question parser on a Linux machine against a small stand-in for Arduino's <code>String</code> and ran 20 cases through it: an empty question, whitespace, a lone UTF-8 continuation byte, a cut-off two-byte letter at the end, 96 characters, 97 characters, and 96 four-byte emoji at the 384-byte limit. All 20 passed.</p>
+      </div>
+    </section>
+
+    <!-- Text Fit -->
+    <section id="text-fit" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-rulers text-warning me-2"></i>The simulator hid overflow</h2>
+
+      <p>I preview the whole interface in <code>simulator.html</code>, a single page with a 480 by 320 canvas, and a Node test drives it through every screen. The simulator draws in a monospace canvas font and wraps with no row limit. The board draws TFT_eSPI's proportional Font 2 and stops after five rows. A reply could look fine in the browser and lose its punchline on the device, with nothing to tell me.</p>
+
+      <p>I wrote <code>tools/check_fit.py</code> to close that gap. It carries TFT_eSPI's own character width tables for Font 2 and Font 4, copies the firmware's wrap function line for line, and checks every reply, thought, processing message, power joke, and party verdict against the box the firmware draws it into. The sync script that copies jokes into the firmware and the simulator now refuses to write when a line overflows. Later I swapped 106 jokes for lines aimed at researchers, and the check passed on every one.</p>
+
+      <div class="callout-box">
+        <h6><i class="bi bi-fonts me-2"></i>Measure with the font that ships</h6>
+        <p class="mb-0">A preview that uses a different font can't warn you about line breaks. The width table is 96 bytes per font. Copy it into your tooling and run the same wrap logic the device runs.</p>
+      </div>
+    </section>
+
+    <!-- Idle -->
+    <section id="idle" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-emoji-smile-fill text-secondary me-2"></i>Jokes in the idle loop</h2>
+
+      <p>AI-01 has to stay funny on a table with nobody touching it. After 18 to 36 idle seconds the avatar shows a thought bubble. Every few thoughts, green letters rain down the face for two seconds, followed by a bubble that says "you saw nothing." Hold a finger on the face for a second and it tells you that's where it keeps its thoughts.</p>
+
+      <p>The newest additions are two eye animations. Shifty eyes dart the pupils left and right for about 1.4 seconds. Happy eyes close into upturned arcs, bounce the face, and print "heh heh" or "ha!" beside it. Each one has a 12 in 100 chance when the idle timer fires, and both hand the face back to the normal blink when they finish. Together they cost about 840 bytes of flash. In the simulator you can press S or H on the home screen to see them.</p>
+    </section>
+
+    <!-- Enclosure -->
+    <section id="enclosure" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-printer-fill text-primary me-2"></i>A 15&deg; enclosure</h2>
+
+      <p>The enclosure I started from tilted the screen back 12&deg;. I changed the OpenSCAD model so the front housing and the rear foot share a 15&deg; desk plane. The four screen standoffs now stand 4.4 mm above the inner face of the bezel, 1.6 mm less than before, which matches the board's reported thickness.</p>
+
+      <p>I moved the two lower cover holes from Y = 7 mm to Y = 12 mm on both parts, which lifts the screw heads 5 mm so they clear the desk. The lower cover posts measure 7.3 mm across so they join the side walls. Bambu Studio estimates 75 minutes and 35.41 g for the front plate with its two-color lettering, and 82 minutes and 66.18 g for the rear base. The bezel fit still needs a test print.</p>
+    </section>
+
+    <!-- Links -->
+    <section id="links" class="mb-5">
+      <h2 class="fw-bold mb-4"><i class="bi bi-link-45deg text-secondary me-2"></i>Links &amp; Resources</h2>
+
+      <div class="list-group">
+        <a href="/ai-01/" target="_blank" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-display me-2"></i>Try the AI-01 simulator in your browser</span>
+          <span class="badge bg-primary">Simulator</span>
+        </a>
+      </div>
+
+      <p class="text-center text-secondary mt-4 mb-0"><em>Confidence 100%. Accuracy: it's anyone's guess.</em></p>
+    </section>
+
+  </article>
+</div>

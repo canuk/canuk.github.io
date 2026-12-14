@@ -9,6 +9,20 @@
 # it anywhere in this file. Position in the file doesn't matter — sorting is
 # by `featured` then `date`.
 
+- slug: ai-01
+  title: Artificial Incompetence AI-01
+  description: "A desk terminal that gives confident, useless advice, built on an ESP32 touchscreen as a white elephant gift for the Stanford Accelerator for Learning holiday party. Notes on a board I couldn't identify, 1,200 jokes in 1.31 MB of flash, and a captive-portal Party Mode for a room full of phones."
+  date: 2026-12-13
+  thumb: ai-01-thumb.webp
+  badges:
+    - { color: "#E7352C", icon: "bi-cpu-fill", text: "ESP32" }
+    - { color: "#00599C", icon: "bi-code-slash", text: "C++" }
+    - { color: "#0D6EFD", icon: "bi-wifi", text: "Captive Portal" }
+    - { color: "#198754", icon: "bi-printer-fill", text: "3D Printing" }
+  buttons:
+    - { url: "/projects/ai-01/", icon: "bi-journal-code", label: "Build Notes" }
+    - { url: "/ai-01/", icon: "bi-display", label: "Try the Simulator", primary: true, target: "_blank" }
+
 - slug: fretwork
   title: Fretwork & Solfège
   description: "Practice apps I built for Christyl's music classes. Notes on generating beginner exercises, filling a projector screen, preserving chord fingerings, sustaining sung syllables, and sharing lessons from a private teacher library."
